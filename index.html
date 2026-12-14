@@ -20,16 +20,21 @@ button:disabled{opacity:.6;cursor:wait}.e{color:#b42318;font-size:13px;min-heigh
 <button id="b" type="submit">Open dashboard</button><div class="e" id="e"></div>
 </form>
 <script>
-const SALT=Uint8Array.from(atob('SWoj2eGrgXHniX44HcnP1w=='),c=>c.charCodeAt(0)),ITER=150000,V='d5d4baf0cc',K='pngs_dash_key';
+const SALT=Uint8Array.from(atob('SWoj2eGrgXHniX44HcnP1w=='),c=>c.charCodeAt(0)),ITER=150000,V='dead3126cb',K='pngs_dash_key';
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))),ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 let data=fetch('d.bin?v='+V).then(r=>{if(!r.ok)throw new Error('load');return r.arrayBuffer()});
 async function derive(p){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);
  return crypto.subtle.deriveBits({name:'PBKDF2',salt:SALT,iterations:ITER,hash:'SHA-256'},k,256)}
 async function open_(raw){const buf=await data,key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(buf,0,12)},key,new Uint8Array(buf,12));
- const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+ const P=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
  const rm=document.getElementById('rm');if(rm&&rm.checked){try{localStorage.setItem(K,JSON.stringify({k:b64(raw),x:Date.now()+30*864e5}))}catch(_){}}
- document.open();document.write(html);document.close()}
+ document.head.querySelectorAll('style').forEach(x=>x.remove());
+ const st=document.createElement('style');st.textContent=P.style;document.head.appendChild(st);
+ const fl=document.createElement('link');fl.rel='stylesheet';fl.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700&display=swap';document.head.appendChild(fl);
+ document.body.innerHTML=P.body;
+ for(const code of P.scripts){await new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));const sc=document.createElement('script');sc.src=u;sc.onload=()=>{URL.revokeObjectURL(u);ok()};sc.onerror=no;document.body.appendChild(sc)})}
+ window.dispatchEvent(new Event('DOMContentLoaded'));window.dispatchEvent(new Event('load'))}
 const f=document.getElementById('f'),b=document.getElementById('b'),e=document.getElementById('e');
 (async()=>{try{const s=JSON.parse(localStorage.getItem(K)||'null');if(s&&s.x>Date.now()){b.disabled=true;b.textContent='Opening…';await open_(ub64(s.k));return}}catch(_){localStorage.removeItem(K)}b.disabled=false;b.textContent='Open dashboard'})();
 f.onsubmit=async ev=>{ev.preventDefault();e.textContent='';b.disabled=true;b.textContent='Opening…';
